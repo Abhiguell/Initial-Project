@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTMX Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/htmx/1.9.10/htmx.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            color: white;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #74b9ff, #0984e3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #fd79a8, #e84393);
+        }
+
+        .content-area {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            min-height: 120px;
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            color: white;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 14px;
+            backdrop-filter: blur(5px);
+        }
+
+        .form-group input::placeholder, .form-group textarea::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #feca57;
+            box-shadow: 0 0 20px rgba(254, 202, 87, 0.3);
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            background: rgba(0, 255, 0, 0.9);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .data-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            border-left: 4px solid #feca57;
+            transition: all 0.3s ease;
+        }
+
+        .data-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #feca57, #ff6b6b);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 20px 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #feca57;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>HTMX Dashboard</h1>
+            <p>Interactive web experiences without JavaScript frameworks</p>
+        </div>
+
+        <div class="grid">
+            <!-- Dynamic Content Loading -->
+            <div class="card">
+                <h2>
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M12 2L2 7L12 12L22 7L12 2Z"></path>
+                        <path d="M2 17L12 22L22 17"></path>
+                        <path d="M2 12L12 17L22 12"></path>
+                    </svg>
+                    Dynamic Content
+                </h2>
+                <button 
+                    class="btn" 
+                    hx-get="#"
+                    hx-target="#dynamic-content"
+                    onclick="loadContent()"
+                >
+                    Load Content
+                </button>
+                <button 
+                    class="btn btn-secondary" 
+                    hx-get="#"
+                    hx-target="#dynamic-content"
+                    onclick="loadStats()"
+                >
+                    Load Stats
+                </button>
+                <div id="dynamic-content" class="content-area">
+                    <p>Click a button above to load dynamic content!</p>
+                </div>
+            </div>
+
+            <!-- Interactive Forms -->
+            <div class="card">
+                <h2>
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M9 11H15M9 15H15M17 21H7A4 4 0 0 1 3 17V7A4 4 0 0 1 7 3H13L21 11V17A4 4 0 0 1 17 21Z"></path>
+                    </svg>
+                    Smart Forms
+                </h2>
+                <form hx-post="#" hx-target="#form-response" onsubmit="return handleSubmit(event)">
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" name="name" placeholder="Enter your name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Message</label>
+                        <textarea name="message" placeholder="Enter your message" rows="3" required></textarea>
+                    </div>
+                    <button type="submit" class="btn">Submit Form</button>
+                </form>
+                <div id="form-response" class="content-area">
+                    Form responses will appear here...
+                </div>
+            </div>
+
+            <!-- Real-time Updates -->
+            <div class="card">
+                <h2>
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M21 16V8A2 2 0 0 0 19 6H5A2 2 0 0 0 3 8V16A2 2 0 0 0 5 18H19A2 2 0 0 0 21 16Z"></path>
+                        <path d="M7 10L12 15L17 10"></path>
+                    </svg>
+                    Live Updates
+                </h2>
+                <button 
+                    class="btn" 
+                    hx-get="#"
+                    hx-target="#live-data"
+                    hx-trigger="click"
+                    onclick="startUpdates()"
+                >
+                    Start Updates
+                </button>
+                <button 
+                    class="btn btn-danger" 
+                    onclick="stopUpdates()"
+                >
+                    Stop Updates
+                </button>
+                <div id="live-data" class="content-area">
+                    <p>Click "Start Updates" to see live data streaming!</p>
+                </div>
+            </div>
+
+            <!-- Interactive Elements -->
+            <div class="card">
+                <h2>
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M12 2L15.09 8.26L22 9L17 14L18.18 21L12 17.77L5.82 21L7 14L2 9L8.91 8.26L12 2Z"></path>
+                    </svg>
+                    Interactive Demo
+                </h2>
+                <button 
+                    class="btn" 
+                    hx-get="#"
+                    hx-target="#interactive-area"
+                    onclick="loadInteractive()"
+                >
+                    Load Demo
+                </button>
+                <div id="interactive-area" class="content-area">
+                    <p>Interactive elements will appear here...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let updateInterval;
+        let updateCount = 0;
+
+        function loadContent() {
+            document.getElementById('dynamic-content').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                document.getElementById('dynamic-content').innerHTML = `
+                    <div class="data-item">
+                        <h3>✨ Dynamic Content Loaded!</h3>
+                        <p>This content was loaded dynamically using HTMX. No page refresh needed!</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 85%"></div>
+                        </div>
+                        <p><small>Progress: 85% Complete</small></p>
+                    </div>
+                `;
+                showNotification('Content loaded successfully!');
+            }, 1000);
+        }
+
+        function loadStats() {
+            document.getElementById('dynamic-content').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                document.getElementById('dynamic-content').innerHTML = `
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-number">${Math.floor(Math.random() * 1000)}</div>
+                            <div class="stat-label">Users</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">${Math.floor(Math.random() * 100)}</div>
+                            <div class="stat-label">Active</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">${Math.floor(Math.random() * 50)}</div>
+                            <div class="stat-label">Projects</div>
+                        </div>
+                    </div>
+                `;
+                showNotification('Stats updated!');
+            }, 1200);
+        }
+
+        function handleSubmit(event) {
+            event.preventDefault();
+            const formData = new FormData(event.target);
+            const name = formData.get('name');
+            const message = formData.get('message');
+            
+            document.getElementById('form-response').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                document.getElementById('form-response').innerHTML = `
+                    <div class="data-item">
+                        <h3>🎉 Form Submitted!</h3>
+                        <p><strong>Name:</strong> ${name}</p>
+                        <p><strong>Message:</strong> ${message}</p>
+                        <p><small>Submitted at ${new Date().toLocaleTimeString()}</small></p>
+                    </div>
+                `;
+                showNotification('Form submitted successfully!');
+                event.target.reset();
+            }, 800);
+            
+            return false;
+        }
+
+        function startUpdates() {
+            updateCount = 0;
+            document.getElementById('live-data').innerHTML = `
+                <div class="data-item">
+                    <h3>📡 Live Updates Started</h3>
+                    <p>Updates: <span id="update-counter">0</span></p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="update-progress" style="width: 0%"></div>
+                    </div>
+                </div>
+            `;
+            
+            updateInterval = setInterval(() => {
+                updateCount++;
+                const progress = Math.min(updateCount * 10, 100);
+                document.getElementById('update-counter').textContent = updateCount;
+                document.getElementById('update-progress').style.width = progress + '%';
+                
+                if (updateCount === 10) {
+                    clearInterval(updateInterval);
+                    showNotification('Updates complete!');
+                }
+            }, 1000);
+            
+            showNotification('Live updates started!');
+        }
+
+        function stopUpdates() {
+            clearInterval(updateInterval);
+            document.getElementById('live-data').innerHTML = `
+                <p>Updates stopped. Click "Start Updates" to begin again.</p>
+            `;
+            showNotification('Updates stopped!');
+        }
+
+        function loadInteractive() {
+            document.getElementById('interactive-area').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                document.getElementById('interactive-area').innerHTML = `
+                    <div class="data-item">
+                        <h3>🚀 Interactive Elements</h3>
+                        <p>Click counters and interactive widgets:</p>
+                        <div style="margin-top: 15px;">
+                            <button class="btn" onclick="incrementCounter()" style="margin-right: 10px;">
+                                Clicks: <span id="click-counter">0</span>
+                            </button>
+                            <button class="btn btn-secondary" onclick="toggleState()">
+                                Toggle: <span id="toggle-state">OFF</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }, 600);
+        }
+
+        let clicks = 0;
+        let toggleOn = false;
+
+        function incrementCounter() {
+            clicks++;
+            document.getElementById('click-counter').textContent = clicks;
+        }
+
+        function toggleState() {
+            toggleOn = !toggleOn;
+            document.getElementById('toggle-state').textContent = toggleOn ? 'ON' : 'OFF';
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => notification.classList.add('show'), 100);
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => document.body.removeChild(notification), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
